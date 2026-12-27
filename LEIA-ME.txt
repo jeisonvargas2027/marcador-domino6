@@ -1,0 +1,20 @@
+MARCADOR DE DOMINÓ — pacote PWA (instalável)
+Criado por Jeison Vargas
+
+O que é: os arquivos prontos para o marcador virar app de verdade no celular
+(ícone na tela inicial, abre em tela cheia e funciona offline).
+
+Por que o arquivo solto não instalava: o Android só instala/adiciona à tela
+inicial páginas publicadas em um endereço https. Arquivo baixado abre como
+página offline, sem atalho.
+
+Como publicar (grátis, 2 minutos):
+1. No computador, abra app.netlify.com/drop (ou outro hospedeiro de site estático).
+2. Arraste esta pasta (ou o .zip) para a página. Ele gera um endereço https.
+3. Abra esse endereço no Chrome do celular.
+4. Menu ⋮ do Chrome > "Instalar aplicativo" (ou "Adicionar à tela inicial").
+Pronto: fica o ícone "Dominó" na tela inicial, igual a um app, e o placar
+fica salvo no aparelho.
+
+Regras mantidas: 2 ou 3 jogadores, quem bater 100 pontos perde, vence a
+menor pontuação, botão/rodízio de quem sai jogando, soma automática.
