@@ -288,8 +288,8 @@
     </div>
     <div>
       <h1>Marcador de Dominó</h1>
-      <p class="rule">Quem chegar a <b id="rule-limit">100</b> estourou e <b>perde</b> — vence quem ficar com a <b>menor pontuação</b>.</p>
-      <p class="credit">Criado por <b>Jeison Vargas</b></p>
+      <p class="rule">Quem chegar a <b id="rule-limit">100</b> estourou e <b>cai fora</b> — os outros seguem disputando até <b>sobrar só um</b> abaixo do limite.</p>
+      <p class="credit">Criado por <b>Jeison Vargas</b> · Versão 02/01 — sobra só um</p>
     </div>
   </header>
 
@@ -396,14 +396,25 @@
   }
   function gameState(){
     var t = totals();
-    var finished = false, min = Infinity, i;
+    var alive = [], min = Infinity, i;
     for(i=0;i<state.mode;i++){
-      if(t[i] >= state.limit) finished = true;
+      if(t[i] < state.limit) alive.push(i);
       if(t[i] < min) min = t[i];
     }
-    var leaders = [];
-    for(i=0;i<state.mode;i++) if(t[i] === min) leaders.push(i);
-    return { totals:t, finished:finished, min:min, leaders:leaders };
+    /* Só acaba quando sobra um (ou nenhum) abaixo do limite:
+       quem estourou cai fora e os outros seguem disputando. */
+    var finished = state.rounds.length > 0 && alive.length <= 1;
+    var leaders = finished && alive.length === 1 ? alive.slice() : [];
+    if(finished && alive.length === 0){
+      for(i=0;i<state.mode;i++) if(t[i] === min) leaders.push(i);
+    }
+    if(!finished){
+      var minAlive = Infinity;
+      alive.forEach(function(i){ if(t[i] < minAlive) minAlive = t[i]; });
+      leaders = alive.filter(function(i){ return t[i] === minAlive; });
+      min = minAlive;
+    }
+    return { totals:t, finished:finished, min:min, leaders:leaders, alive:alive };
   }
 
   var board = document.getElementById("board");
@@ -533,7 +544,7 @@
       card.querySelector(".total").textContent = g.totals[i];
       var status = card.querySelector(".status");
       if(busted){
-        status.innerHTML = '<span class="badge badge-bust">estourou — perdeu</span>';
+        status.innerHTML = '<span class="badge badge-bust">estourou — caiu fora</span>';
       } else if(g.finished && isLeader){
         status.innerHTML = '<span class="badge badge-champ">★ campeão</span>';
       } else if(isLeader && state.rounds.length > 0 && g.leaders.length === 1){
@@ -560,7 +571,7 @@
       var title, text;
       if(g.leaders.length === 1){
         title = name(g.leaders[0]) + " venceu!";
-        text = "Menor pontuação da mesa: " + g.min + " pontos. Quem estourou, perdeu.";
+        text = "Último abaixo do limite, com " + g.totals[g.leaders[0]] + " pontos. Quem estourou, caiu fora.";
       } else {
         title = "Empate!";
         text = g.leaders.map(name).join(" e ") + " terminaram com " + g.min + " pontos, a menor pontuação.";
@@ -574,7 +585,11 @@
 
     document.getElementById("btn-add").disabled = g.finished;
     document.getElementById("btn-undo").disabled = state.rounds.length === 0;
-    entryRows.querySelectorAll("input,button").forEach(function(el){ el.disabled = g.finished; });
+    entryRows.querySelectorAll(".entry-col").forEach(function(col, i){
+      var out = g.totals[i] >= state.limit;
+      col.style.opacity = out ? ".45" : "";
+      col.querySelectorAll("input,button").forEach(function(el){ el.disabled = g.finished || out; });
+    });
 
     renderHistory();
   }
@@ -664,7 +679,12 @@
     }
     hint.textContent = "";
     state.rounds.push({ starter: state.starter, scores: scores });
-    state.starter = (state.starter + 1) % state.mode;
+    var gNow = gameState();
+    if(gNow.alive.length > 0){
+      var nxt = state.starter;
+      do { nxt = (nxt + 1) % state.mode; } while(gNow.alive.indexOf(nxt) === -1);
+      state.starter = nxt;
+    }
     editing = -1;
     save();
     for(var j=0;j<state.mode;j++) document.getElementById("points-" + j).value = "";
